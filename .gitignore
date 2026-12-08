@@ -1,0 +1,12 @@
+__pycache__/
+.DS_Store
+.env
+*.key
+aerodata_key.txt
+.vercel/
+backup/
+data/cache/
+data/raw/
+logs/*
+!logs/last.json
+!logs/update.log

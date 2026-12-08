@@ -1,0 +1,71 @@
+# 매일 시간표를 수집·검증해 배포하고, 누가 site/ 를 고치면 바로 배포한다.
+name: 시간표 갱신
+
+on:
+  schedule:
+    - cron: '30 21 * * *'   # 한국 06:30
+    - cron: '30 3 * * *'    # 한국 12:30 (오늘 이미 성공했으면 건너뜀)
+    - cron: '30 10 * * *'   # 한국 19:30
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '실행 방식'
+        type: choice
+        default: again
+        options: [again, no-deploy, force]
+  push:
+    branches: [main]
+    paths: ['site/index.html']
+
+concurrency:
+  group: timetable
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  TZ: Asia/Seoul
+  VERCEL_ORG_ID: team_ByyHflRuxDLWpxWHfQwMNa05      # 팀 jensen-yun (비밀값 아님)
+  VERCEL_PROJECT_ID: prj_7s2MoZXKiabfKL6r5zJm4DUjLl1t # 프로젝트 winter-flight-timetable
+
+jobs:
+  update:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install -g vercel@68.0.0
+      - name: 수집·검증·배포
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          mode="${{ github.event.inputs.mode }}"
+          python3 scripts/update.py ${mode:+--$mode}
+      - name: 바뀐 자료 저장
+        if: always()
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/schedule.json data/prev logs/last.json logs/update.log
+          git diff --cached --quiet || git commit -m "시간표 자동 갱신 $(date +%F)"
+          git pull --rebase && git push
+
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install -g vercel@68.0.0
+      - name: 페이지 배포
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel deploy site --prod --yes --token "$VERCEL_TOKEN"

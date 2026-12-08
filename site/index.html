@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex">
+<title>동계 항공 시간표</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* LAYOUT: 작업 화면형 — 상단 요일 탭, 메뉴 줄, 왼쪽 시간표(안에서 스크롤), 오른쪽 상세·지역 패널 */
+:root{color-scheme:light;
+--bg:#EEF8FD;--ink:#051766;--mute:#4F5A8C;--line:#BCE4F7;--soft:#DDF1FB;--card:#fff;--sel:#051766;--selink:#fff;--acc:#57BBEB;--accink:#051766;--red:#A81F14;--redbg:#FDE9E7;
+--ke:#395FB8;--lj:#6c9a1f;--oz:#c8102e;--bx:#0071bc;--rs:#2bb6a8;--oal:#7a5ab8;
+--body:"Noto Sans KR",system-ui,sans-serif;--num:"Barlow Condensed","Noto Sans KR",sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#081038;--ink:#EEF8FD;--mute:#A9B0D0;--line:#2A3770;--soft:#14205A;--card:#0D1640;--sel:#57BBEB;--selink:#051766;--red:#FF9C93;--redbg:#3A1210}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#081038;--ink:#EEF8FD;--mute:#A9B0D0;--line:#2A3770;--soft:#14205A;--card:#0D1640;--sel:#57BBEB;--selink:#051766;--red:#FF9C93;--redbg:#3A1210}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app{display:grid;gap:12px;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1680px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center}
+h1{font-size:21px;font-weight:900;line-height:1.2;margin:0}
+.eyebrow .old{color:var(--red);font-weight:700}.eyebrow{font-size:12.5px;color:var(--mute);margin:0}
+.week{display:flex;gap:4px;flex:1 1 420px;justify-content:flex-end;align-items:stretch}
+.week button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:4px 10px;min-height:44px;flex:0 1 76px;line-height:1.2;font-size:13px}
+.week button b{display:block;font:700 15px/1.2 var(--num)}
+.week button.ar{flex:0 0 40px;padding:0}
+.week button[aria-selected=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.week button:disabled{opacity:.35;cursor:default}
+nav{display:flex;background:var(--card);border:1px solid var(--line)}
+nav button{flex:1;border:0;border-right:1px solid var(--line);background:none;font-weight:700;min-height:46px;padding:4px 10px}
+nav button:last-child{border-right:0}
+nav button[aria-selected=true]{background:var(--sel);color:var(--selink)}
+.work{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.stage{background:var(--soft);border:1px solid var(--line);display:flex;flex-direction:column}
+.sthead{padding:14px 16px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
+.sthead h2{font-size:23px;font-weight:900;line-height:1.2;margin:0}
+.sthead p{margin:0;font-size:13.5px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.f{display:grid;font-size:12.5px;color:var(--mute);gap:2px}
+input,select{font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:42px;max-width:100%}
+input[type=search]{width:min(220px,70vw)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;font-size:14px;font-weight:500;padding:0 12px;min-height:40px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sel);color:var(--selink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:0 10px;min-height:36px;font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+input[type=date]{min-width:170px}.f .seg button{font-size:14px;color:var(--ink)}.f .seg button[aria-pressed=true]{color:var(--selink)}
+.aps{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}.aps button{flex:1;border:0;border-right:1px solid var(--line);background:none;min-height:46px;padding:4px 6px;font-weight:700;line-height:1.25}.aps button:last-child{border-right:0}.aps button span{display:block;font-weight:400;font-size:13px;color:var(--mute)}.aps button[aria-pressed=true]{background:var(--sel);color:var(--selink)}.aps button[aria-pressed=true] span{color:inherit}
+.crow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.ftog{display:none;border:1px solid var(--ink);background:var(--card);border-radius:6px;min-height:44px;font-weight:700}
+.chip i{width:9px;height:9px;border-radius:50%}
+.chip[aria-pressed=false]{background:none;border-style:dashed;color:var(--mute)}.chip[aria-pressed=false] i{background:none!important;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.chip.more{font-weight:700}.chips.many.wide{flex-wrap:wrap!important;max-height:132px;overflow-y:auto}
+.chip.all{font-weight:700;border-color:var(--ink)}.chip.all[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.conts{display:flex;gap:6px;flex-wrap:wrap}
+.conts button{border:0;border-bottom:3px solid transparent;background:none;padding:4px 8px;min-height:40px;font-weight:700}
+.conts button span{font-weight:400;font-size:13px;color:var(--mute);margin-left:4px}
+.conts button[aria-pressed=true]{border-bottom-color:var(--ink)}.conts button:disabled{opacity:.4;cursor:default}
+.status{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;align-items:center;font-size:14px}
+.lnk{border:0;background:none;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 6px;font-size:14px}
+#out{padding:0 16px 20px}
+.cont{font-size:22px;font-weight:900;line-height:1.25;margin:22px 0 6px;display:flex;gap:10px;align-items:baseline}
+.cont small,.sub small{font-size:13.5px;font-weight:400;color:var(--mute)}
+.sub{font-size:14.5px;font-weight:700;margin:14px 0 4px;display:flex;gap:8px;align-items:baseline}
+.grp{background:var(--card);border:1px solid var(--line);margin-bottom:-1px;font-size:15px;color:var(--ink)}
+.grp>summary{display:grid;grid-template-columns:minmax(0,1.5fr) 64px 116px minmax(0,1.3fr) 18px;gap:2px 12px;align-items:center;padding:8px 12px;min-height:50px;list-style:none;font-weight:400}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary:hover{background:var(--bg)}
+.grp>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translate(-2px,-2px)}
+.grp[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+.grp[open]>summary{border-bottom:2px solid var(--ink)}
+.city{font-size:18px;font-weight:900;line-height:1.3}
+.grp .cd{font:700 15px/1 var(--num);background:var(--sel);color:var(--selink);border-radius:4px;padding:2px 6px;margin-left:7px;white-space:nowrap}
+.gn{font-weight:700}.gt{font:600 17px/1.2 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ga{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:0 9px}.ga i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.row{position:relative;width:100%;border:0;border-bottom:1px solid var(--line);text-align:left;background:var(--card);display:grid;grid-template-columns:76px 128px minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:9px 12px}
+.row:hover{background:var(--bg)}
+.row[aria-current=true]{box-shadow:inset 0 0 0 2px var(--acc)}
+.row .hit{position:absolute;inset:0;width:100%;border:0;background:none;padding:0;cursor:pointer}
+.row:has(.hit:focus-visible){outline:2px solid var(--acc);outline-offset:-2px}.row .hit:focus{outline:none}
+.row .sc{grid-column:5;grid-row:1}
+.sbtn{grid-column:4;grid-row:1;position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 10px;border:1.5px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.sbtn{text-decoration:none}.sbtn svg{width:15px;height:15px;flex:none}.sbtn span{font-size:12px;margin-left:1px}
+.sbtn:hover{background:var(--soft)}.sbtn.on{background:var(--ink);color:var(--bg)}.seatp .top2{display:flex;justify-content:space-between;align-items:center;gap:8px}.seatp .top2 b{font-size:14px}
+.seatp{background:var(--bg);border-bottom:1px solid var(--line);padding:12px 12px 14px 102px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-size:14px;color:var(--ink)}
+.seatp .sr{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.seatp label{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:13.5px}
+.seatp p{margin:0;color:var(--mute);font-size:13px}.seatp .w{color:var(--red)}
+.sgo{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border-radius:6px;background:var(--ink);color:var(--bg);font-weight:700;text-decoration:none}.sgo:hover{opacity:.9}
+.sstep{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sstep>span{color:var(--mute);font-size:13.5px}
+.sstep button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-weight:700}.sstep button:hover{background:var(--soft)}.sstep .lnk{border:0;background:none;font-weight:400}
+.sres{font-size:15px;font-weight:700;min-height:1.3em}
+.t{font:700 28px/1 var(--num);font-variant-numeric:tabular-nums}
+.t small{display:block;font:500 12px/1.3 var(--body);color:var(--mute);margin-top:2px}
+.fn{font-weight:700}.fn .al{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.bar{display:inline-block;width:4px;height:1em;border-radius:2px;margin-right:6px;vertical-align:-2px}
+.dst{display:block;font-size:18px;font-weight:900;line-height:1.3}.dst em{font-style:normal;font-size:13px;font-weight:500;color:var(--mute);margin-left:4px}
+.org,.tm,.per{font-size:13px;color:var(--mute)}
+.days{display:flex;gap:2px}.days span{width:19px;height:21px;border-radius:3px;font-size:12px;display:grid;place-items:center;color:var(--mute)}
+.days span.on{background:var(--sel);color:var(--selink)}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:1px 6px;background:var(--soft);color:var(--mute);margin-left:4px}
+.tag.w{background:var(--redbg);color:var(--red)}
+.tbl{overflow-x:auto;margin-top:14px}
+table.rts{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+.rts th{text-align:left;font-size:12.5px;color:var(--mute);font-weight:500;border-bottom:2px solid var(--ink);padding:8px}
+.rts td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
+.rts td b{font-size:16px}.rts td.n{font:700 19px/1.2 var(--num);white-space:nowrap}
+.empty{padding:36px 0;color:var(--mute);text-align:center}
+aside{display:grid;gap:18px;align-content:start}
+aside h2{font-size:19px;font-weight:900;margin:0 0 2px;line-height:1.3}aside h3{font-size:15px;font-weight:700;margin:0 0 6px}
+aside p{margin:0;color:var(--mute);font-size:13.5px}
+dl{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 0;border-top:1px solid var(--line)}
+dl div{padding:8px 0;border-bottom:1px solid var(--line)}dt{font-size:12.5px;color:var(--mute)}dd{margin:0;font-weight:700}dd.n{font:700 24px/1.15 var(--num)}
+.sched{display:grid;gap:8px;margin-top:10px}.sched>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.regs{display:grid;border-top:1px solid var(--line)}
+.regs button{border:0;border-bottom:1px solid var(--line);background:none;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:9px 8px;min-height:42px}
+.regs button span{color:var(--mute);font-size:13.5px}
+.regs button:hover{background:var(--soft)}
+.regs button[aria-pressed=true]{background:var(--sel);color:var(--selink)}.regs button[aria-pressed=true] span{color:inherit}.regs button.s{padding-left:24px}.regs button.s b{font-weight:500}
+details{font-size:13.5px;color:var(--mute)}summary{cursor:pointer;font-weight:700;color:var(--ink)}details ul{padding-left:18px;margin:6px 0}
+@media(min-width:1000px){
+html,body{height:100%}
+.app{height:100%;grid-template-rows:auto minmax(0,1fr)}
+.work{grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+.stage{min-height:0}#out{overflow-y:auto;flex:1}
+aside{overflow-y:auto;min-height:0;padding-right:4px}}
+.top,.thead{display:grid;gap:10px}
+@media(min-width:761px){
+.app{gap:8px;padding-block:8px}.top{gap:6px}
+header{gap:4px 16px;flex-wrap:nowrap}header>div:first-child{flex:none}
+h1{font-size:18px}.eyebrow{font-size:12px}
+.week{gap:3px;flex:1 1 auto}.week button{white-space:nowrap;min-height:38px;padding:1px 6px;font-size:12px;line-height:1.2}.week button b{font-size:14px}.week button.ar{flex:0 0 30px}
+nav button{min-height:36px;padding:2px 8px;font-size:14px}
+.sthead{padding:8px 12px;gap:6px}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tt{display:flex;align-items:baseline;gap:12px}.tt h2{flex:none}.tt p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chips,.conts{scrollbar-width:none}.sthead h2{font-size:17px}.sthead p{font-size:12.5px}
+.status{flex:none;flex-wrap:nowrap;gap:10px;font-size:13.5px}.lnk{min-height:28px;font-size:13px}
+.tools{gap:6px;align-items:center}
+.tools .f{font-size:0;gap:0}.f .seg button,.seg button{font-size:13px;padding:0 9px;min-height:32px}
+input,select{min-height:34px;padding:3px 8px;font-size:14px}input[type=date]{min-width:140px;width:140px}input[type=search]{width:200px}
+.chips{flex-wrap:nowrap;overflow-x:auto;gap:4px}.chip{flex:none;min-height:29px;padding:0 8px;font-size:12.5px;gap:5px}
+.conts{gap:2px}.conts button{min-height:32px;padding:2px 8px;font-size:14px}.conts button span{font-size:12px}.crow{gap:4px 12px;flex-wrap:nowrap}.crow .conts{flex-wrap:nowrap;overflow-x:auto}.conts button{flex:none;white-space:nowrap}.crow input{flex:none}
+.aps button{min-height:30px;padding:1px 6px;font-size:13.5px}.aps button span{display:inline;margin-left:6px;font-size:12px}
+.cont{font-size:18px;margin:12px 0 4px}.sub{margin:8px 0 3px;font-size:13.5px}
+.grp>summary{min-height:40px;padding:4px 12px}.city{font-size:16px}
+.row{padding:5px 12px}.t{font-size:23px}.t small{font-size:11.5px;margin-top:0}.dst{font-size:16px}
+body.fmin .tools,body.fmin #als{display:none}
+}
+@media(min-width:761px) and (pointer:coarse){.seg button,.chip,.lnk,.conts button,.aps button{min-height:40px}}
+@media(min-width:1440px){.top{grid-template-columns:auto minmax(0,1fr) 530px;gap:14px;align-items:center}header{display:contents}.top nav{order:1}.week{order:2}nav button{white-space:nowrap;padding:2px 8px;flex:1 1 auto}}
+@media(max-width:760px){
+#dfold{display:none}
+nav{display:grid;grid-template-columns:1fr 1fr}nav button{border-bottom:1px solid var(--line)}
+.week{justify-content:flex-start;flex-basis:100%;gap:2px}.week button{flex:1 1 0;padding:4px 1px;font-size:12px}.week button.ar{flex:0 0 26px}
+.row{grid-template-columns:66px minmax(0,1fr)}.row .rt,.row .sc,.row .sbtn{grid-column:2;grid-row:auto}.row .sbtn{justify-self:start;margin-top:2px}.seatp{padding-left:12px}.grp>summary{grid-template-columns:minmax(0,1fr) auto 18px}.grp>summary .gt{grid-column:1;grid-row:2}.grp>summary .ga{grid-column:1/3;grid-row:3}.grp>summary::after{grid-column:3;grid-row:1}.conts{flex-wrap:nowrap;overflow-x:auto}.conts button{white-space:nowrap;flex:none}.aps button{font-size:14px;padding:4px 2px}.aps button span{font-size:11px;white-space:nowrap}.ftog{display:block}body:not(.fopen) .tools>:not(#kindbox),body:not(.fopen) #als{display:none}#kindbox,#kind{width:100%}#kind button{flex:1}.sthead h2{word-break:keep-all}.crow .conts{flex:1 1 100%}.crow input{width:100%}.sthead h2{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="top">
+<header>
+  <div><p class="eyebrow">2026 동계 정기편 · 2026.10.25 ~ 2027.03.27 <span id="age"></span></p><h1>동계 항공 시간표</h1></div>
+  <div class="week" id="week" role="tablist" aria-label="운항일"></div>
+</header>
+<nav role="tablist" aria-label="보기 선택">
+  <button class="tab" role="tab" id="t-pus" data-v="pus">김해 출발·도착</button>
+  <button class="tab" role="tab" id="t-ke" data-v="ke-lj">대한항공·진에어</button>
+  <button class="tab" role="tab" id="t-oal" data-v="oal">협정 항공사</button>
+  <button class="tab" role="tab" id="t-oz" data-v="oz-bx-rs">아시아나·에어부산·에어서울</button>
+</nav>
+</div>
+<div class="work">
+<section class="stage">
+  <div class="sthead">
+    <div class="thead"><div class="tt"><h2 id="stitle"></h2><p id="snote"></p></div>
+    <div class="status"><span id="cnt" aria-live="polite"></span><span class="acts"><button class="lnk" id="dfold" aria-expanded="true" aria-controls="tools als">필터 접기</button><button class="lnk" id="fold"></button><button class="lnk" id="reset">필터 초기화</button></span></div>
+    </div>
+    <div class="aps" id="aps" role="group" aria-label="공항·방향"></div>
+    <button class="ftog" id="ftog" aria-expanded="false" aria-controls="tools">필터 · 항공사</button>
+    <div class="tools" id="tools">
+      <label class="f">운항일<input type="date" id="date"></label>
+      <div class="f" role="group" aria-label="기간">기간<div class="seg" id="mode"><button data-m="day">그날</button><button data-m="all">기간 전체</button></div></div>
+      <div class="f" id="dirbox" role="group" aria-label="방향">방향<div class="seg" id="dir"></div></div>
+      <div class="f" id="kindbox" role="group" aria-label="구분">구분<div class="seg" id="kind"><button data-k="intl">국제선</button><button data-k="dom">국내선</button><button data-k="all">국제·국내</button></div></div>
+      <div class="f" role="group" aria-label="보기">보기<div class="seg" id="view"><button data-w="list">시간표</button><button data-w="route">노선 요약</button></div></div>
+    </div>
+    <div class="chips" id="als" role="group" aria-label="항공사"></div>
+    <div class="crow"><div class="conts" id="conts" role="group" aria-label="대륙"></div><input type="search" id="q" placeholder="도시·편명·공항코드 검색" aria-label="도시·편명·공항코드 검색"></div>
+  </div>
+  <div id="out"><p class="empty">시간표를 불러오는 중…</p></div>
+</section>
+<aside>
+  <section id="detail"></section>
+  <section id="sum"></section>
+  <section id="regbox"><h3>지역별 취항지</h3><div class="regs" id="regs"></div></section>
+  <details><summary>데이터 안내</summary><ul>
+    <li>출처: 한국공항공사 운항스케줄, 인천국제공항공사 여객 정기운항편(<span id="fetched"></span> 수집). 이후 바뀐 스케줄은 반영되지 않아요.</li>
+    <li>국제선은 한국 쪽 시각만 있어요. 국내선은 출발·도착 시각이 모두 있어요.</li>
+    <li>실제 운항사 편명만 남기고 공동운항 편명은 뺐어요. 협정 항공사의 인천 편은 같은 시각의 다른 편과 본국 노선인지를 비교해 걸렀고, 확실하지 않으면 "운항사 확인 필요"로 표시해요.</li>
+    <li>협정 항공사 69곳 가운데 이 자료에 한국 편이 없는 곳: <span id="none"></span></li>
+    <li>2026년 12월 17일 출발편부터 아시아나 편은 대한항공 편명으로 운항해요.</li>
+    <li>운항 시각은 바뀔 수 있으니 예약 전 항공사에서 다시 확인하세요.</li>
+  </ul></details>
+</aside>
+</div>
+</div>
+<script>
+{
+const DN='월화수목금토일';
+const COL={KE:'var(--ke)',LJ:'var(--lj)',OZ:'var(--oz)',BX:'var(--bx)',RS:'var(--rs)'};
+const VIEWS={
+  'pus':{als:null,note:'대한항공·진에어 + 협정 항공사만 표시'},
+  'ke-lj':{als:['KE','LJ'],note:'12/17부터 아시아나 노선이 대한항공 편명으로 합류해요'},
+  'oal':{als:null,note:'대한항공·진에어·아시아나를 뺀 협정 항공사의 한국 출발·도착편'},
+  'oz-bx-rs':{als:['OZ','BX','RS'],note:'아시아나는 12/16 운항분까지 OZ 편명, 이후 대한항공으로 전환'}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let D=null,st={v:'pus',date:'',mode:'day',w:'list',dir:'all',kind:'intl',ap:'',region:'',q:'',off:{},open:{},openAll:null};
+try{const s=JSON.parse(localStorage.getItem('ftt')||'{}');if(s.w)st.w=s.w;if(s.mode)st.mode=s.mode;if(s.fmin)document.body.classList.add('fmin')}catch(e){}
+const $=id=>document.getElementById(id);
+const ymd=d=>d.replace(/-/g,'');
+const fmt=s=>s.slice(2,4)+'.'+s.slice(4,6)+'.'+s.slice(6);
+const wd=s=>{const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6));return (d.getDay()+6)%7};
+const addDays=(s,n)=>{const d=new Date(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6)+n);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+const runs=(r,s)=>r.s<=s&&s<=r.e&&r.dy[wd(s)]==='1';
+const apn=c=>(D.ap[c]||[c])[0];
+const reg=c=>(D.ap[c]||['',''])[1];
+const aln=a=>D.airline[a]||a;
+const kor=c=>reg(c)==='국내';
+const CONT=[['국내',['국내']],['아시아',['일본','중국','대만·홍콩·몽골','동남아']],['서남아·중동',['서남아·중앙아·중동']],['구주',['유럽']],['미주',['미주']],['대양주',['대양주·괌']]];
+const contOf=g=>(CONT.find(c=>c[1].includes(g))||['기타'])[0];
+const regIx=g=>CONT.flatMap(c=>c[1]).indexOf(g);
+function load(){
+  fetch('schedule.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
+    D=j;D.recs=j.rows.map(a=>Object.fromEntries(j.fields.map((f,i)=>[f,a[i]])));
+    D.partners=new Set(j.partners);init();
+  }).catch(()=>{$('out').innerHTML='<p class="empty">시간표 데이터를 불러오지 못했어요.</p>'});
+}
+function init(){
+  const today=new Date();let t=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  $('date').min=D.fetched;$('date').max='2027-03-27';const hv=new Set(D.recs.map(r=>r.al));$('none').textContent=D.partners.size?[...D.partners].filter(a=>!hv.has(a)).sort().join(', '):'';$('fetched').textContent=D.fetched.replace(/-/g,'.');
+  const gap=Math.floor((new Date(today.getFullYear(),today.getMonth(),today.getDate())-new Date(D.fetched+'T00:00:00'))/864e5);
+  $('age').textContent='· '+D.fetched.slice(5).replace('-','/')+' 수집'+(gap>3?`(${gap}일 지남)`:'');$('age').className=gap>3?'old':'';
+  if(t<D.fetched||t>'2027-03-27')t=D.fetched;
+  st.date=t;$('date').value=t;
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
+  $('date').onchange=e=>{const v=e.target.value;if(v&&v>=e.target.min&&v<=e.target.max)st.date=v;e.target.value=st.date;render()};
+  $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;save();render()};
+  $('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.w=b.dataset.w;save();render()};
+  $('dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.dir=b.dataset.d;render()};
+  $('kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.kind=b.dataset.k;st.region='';st.open={};render()};
+  $('regs').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.region=b.dataset.g;render()};
+  $('week').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.date=b.dataset.d.slice(0,4)+'-'+b.dataset.d.slice(4,6)+'-'+b.dataset.d.slice(6);$('date').value=st.date;render()};
+  $('out').addEventListener('click',e=>{const sm=e.target.closest('summary');if(sm){const d=sm.parentNode;st.open[d.dataset.k]=!d.open;setTimeout(foldLabel);return}const sb=e.target.closest('.sbtn');if(sb){const k=sb.closest('.row').dataset.f;if(st.seat!==k){st.seat=k;openSeat()}return}
+    if(e.target.closest('.sclose')){st.seat='';openSeat();return}
+    const b=e.target.closest('.row');if(!b)return;st.fn=b.dataset.f.split('|');
+    document.querySelectorAll('.row[aria-current]').forEach(x=>x.removeAttribute('aria-current'));b.setAttribute('aria-current','true');detail();
+    if(matchMedia('(max-width:999px)').matches)$('detail').scrollIntoView({block:'start'})});
+  $('q').oninput=e=>{st.q=e.target.value.trim().toLowerCase();render()};
+  $('als').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+    if(b.classList.contains('more')){st.wide=!st.wide;render();$('als').querySelector('.more')?.focus();return}
+    if(b.classList.contains('all')){const al=[...$('als').querySelectorAll('[data-a]')].map(x=>x.dataset.a),on=al.every(a=>!st.off[st.v+a]);al.forEach(a=>st.off[st.v+a]=on)}
+    else{const k=st.v+b.dataset.a;st.off[k]=!st.off[k]}
+    const f=b.dataset.a||'';render();(f?$('als').querySelector(`[data-a="${f}"]`):$('als').querySelector('.all'))?.focus()};
+  $('aps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,i=[...$('aps').children].indexOf(b);
+    if(d.x)st.dir=d.x;
+    else{st.ap=d.c;st.dir=APS.includes(st.ap)?'out':'all';st.region='';st.fn=null}
+    st.open={};st.openAll=null;render();$('aps').children[i]?.focus()};
+  $('conts').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.region=b.dataset.g;render()};
+  const dl=()=>{const m=document.body.classList.contains('fmin');$('dfold').textContent=m?'필터 펼치기':'필터 접기';$('dfold').setAttribute('aria-expanded',!m)};dl();
+  $('dfold').onclick=()=>{document.body.classList.toggle('fmin');dl();save()};
+  $('ftog').onclick=()=>{const o=document.body.classList.toggle('fopen');$('ftog').setAttribute('aria-expanded',o);$('ftog').textContent=o?'필터 닫기':'필터 · 항공사'};
+  $('fold').onclick=()=>{st.openAll=!$('out').querySelector('.grp[open]');st.open={};render()};
+  $('reset').onclick=()=>{st.dir='all';st.kind='intl';st.ap=st.region=st.q='';$('q').value='';st.mode='day';save();for(const k in st.off)if(k.startsWith(st.v))delete st.off[k];st.open={};st.openAll=null;render()};
+  window.addEventListener('hashchange',route);route();
+}
+function save(){try{localStorage.setItem('ftt',JSON.stringify({w:st.w,mode:st.mode,fmin:document.body.classList.contains('fmin')}))}catch(e){}}
+function route(){const h=location.hash.slice(1);st.fn=null;st.open={};st.openAll=null;st.q='';if($('q'))$('q').value='';st.v=VIEWS[h]?h:'pus';st.dir='all';st.kind='intl';st.ap='';st.region='';render()}
+const inV=r=>VIEWS[st.v].als?VIEWS[st.v].als.includes(r.al):D.partners.has(r.al)&&(st.v==='pus'||!['KE','LJ','OZ'].includes(r.al));
+const KN={intl:'국제선',dom:'국내선',all:'국제·국내'};
+const kindOk=r=>st.kind==='all'||(kor(r.o)&&kor(r.d))===(st.kind==='dom');
+function base(){
+  return D.recs.filter(r=>kindOk(r)&&inV(r)&&(st.v==='pus'?r.o==='PUS'||r.d==='PUS':!st.ap||atAp(r,st.ap)));
+}
+const APS=['ICN','GMP','PUS','CJU'];
+const atAp=(r,a)=>a==='etc'?!APS.includes(r.o)&&!APS.includes(r.d):r.o===a||r.d===a;
+const hub=()=>st.v==='pus'?'PUS':st.ap!=='etc'?st.ap:'';
+const other=r=>hub()?(r.o===hub()?r.d:r.o):(kor(r.o)&&!kor(r.d)?r.d:!kor(r.o)?r.o:r.d);
+function filt(rs,nod,noreg){
+  const ds=ymd(st.date);
+  return rs.filter(r=>{
+    if(st.off[st.v+r.al])return false;
+    if(!nod&&st.mode==='day'&&!runs(r,ds))return false;
+    const h=hub();
+    if(st.dir==='out'&&(h?r.o!==h:!kor(r.o)))return false;
+    if(st.dir==='in'&&(h?r.d!==h:!kor(r.d)))return false;
+    if(st.region&&!noreg){const g=reg(other(r));if(st.region.startsWith('c:')?contOf(g)!==st.region.slice(2):g!==st.region)return false}
+    if(st.q){const h=(r.fn+' '+r.o+' '+r.d+' '+apn(r.o)+' '+apn(r.d)+' '+aln(r.al)).toLowerCase();if(!h.includes(st.q))return false}
+    return true});
+}
+function controls(all){
+  const V=VIEWS[st.v];
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.v));
+  $('mode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
+  $('view').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===st.w));
+  $('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.kind));
+  $('dirbox').hidden=st.v==='pus';
+  const hn=hub()?sn(hub()):'한국',dirs=[['all','출·도착'],['out',hn+' 출발'],['in',hn+' 도착']];
+  $('dir').innerHTML=dirs.map(([k,l])=>`<button data-d="${k}" aria-pressed="${st.dir===k}">${l}</button>`).join('');
+  const als=[...new Set(all.map(r=>r.al))].sort((a,b)=>(COL[b]?1:0)-(COL[a]?1:0)||a.localeCompare(b));
+  const on=als.filter(a=>!st.off[st.v+a]).length;
+  const many=als.length>12;$('als').classList.toggle('many',many);$('als').classList.toggle('wide',many&&st.wide);
+  $('als').innerHTML=(many?`<button class="chip more" aria-expanded="${!!st.wide}">항공사 ${on}/${als.length} ${st.wide?'접기':'펼치기'}</button>`:'')+`<button class="chip all" aria-pressed="${on===als.length?'true':on?'mixed':'false'}">${on===als.length?'전체 해제':'전체 선택'}</button>`+als.map(a=>`<button class="chip" data-a="${a}" aria-pressed="${!st.off[st.v+a]}"><i style="background:${COL[a]||'var(--oal)'}"></i>${esc(aln(a))}</button>`).join('');
+}
+const sn=c=>apn(c).replace(/\(.*/,'');
+// 선택 막대: 김해 탭은 방향, 항공사 탭은 공항
+function bar(){
+  const V=VIEWS[st.v],ds=ymd(st.date),on=r=>st.mode==='all'||runs(r,ds);
+  const pool=D.recs.filter(r=>inV(r)&&kindOk(r)&&on(r));
+  const b=(k,v,l,n,p)=>`<button data-${k}="${v}" aria-pressed="${p}">${l}<span>${n}편</span></button>`;
+  const dep=c=>'출발 '+pool.filter(r=>r.o===c).length;
+  let h;
+  if(st.v==='pus'){const n=f=>pool.filter(f).length;h=b('x','all','출·도착',n(r=>r.o==='PUS'||r.d==='PUS'),st.dir==='all')+b('x','out','김해 출발',n(r=>r.o==='PUS'),st.dir==='out')+b('x','in','김해 도착',n(r=>r.d==='PUS'),st.dir==='in')}
+  else h=b('c','','전체',pool.length,st.ap==='')+APS.map(c=>b('c',c,sn(c)+' '+c,dep(c),st.ap===c)).join('')+(D.recs.some(r=>inV(r)&&atAp(r,'etc'))?b('c','etc','그 외',pool.filter(r=>atAp(r,'etc')).length,st.ap==='etc'):'');
+  $('aps').innerHTML=h;
+}
+function weekly(rs,ds){const m={};for(let i=0;i<7;i++){const d=addDays(ds,i);for(const r of rs)if(runs(r,d)){const k=r.o+'>'+r.d+'>'+r.al;m[k]=(m[k]||0)+1}}return m}
+function kpi(rs){
+  const ds=ymd(st.date);
+  const routes=new Set(rs.map(r=>[r.o,r.d].sort().join('-')+r.al));
+  const dests=new Set(rs.map(other));
+  const day=rs.filter(r=>runs(r,ds)).length;
+  $('sum').innerHTML=`<h3>${hub()?esc(sn(hub()))+'공항':'이 메뉴'} ${KN[st.kind]} 요약</h3><dl><div><dt>${fmt(ds)}(${DN[wd(ds)]}) 운항편</dt><dd class="n">${day}</dd></div><div><dt>${hub()?esc(sn(hub()))+'에서 가는 도시':'취항 도시'}</dt><dd class="n">${dests.size}</dd></div><div><dt>노선(항공사별, 왕복 1개)</dt><dd class="n">${routes.size}</dd></div><div><dt>항공사</dt><dd class="n">${new Set(rs.map(r=>r.al)).size}</dd></div></dl>`;
+}
+// 요일 탭: 선택일이 든 주(월~일)와 날짜별 편수
+function week(all){
+  const ds=ymd(st.date),mon=addDays(ds,-wd(ds)),lo=ymd($('date').min),hi=ymd($('date').max);
+  const b=d=>`<button role="tab" data-d="${d}" aria-selected="${d===ds}" ${d<lo||d>hi?'disabled':''}>${+d.slice(4,6)}/${+d.slice(6)} ${DN[wd(d)]}<b>${d<lo||d>hi?'–':all.filter(r=>runs(r,d)).length+'편'}</b></button>`;
+  const ar=(n,t,l)=>{let d=addDays(ds,n);if(d<lo)d=lo;if(d>hi)d=hi;return `<button class="ar" data-d="${d}" aria-label="${l}" ${d===ds?'disabled':''}>${t}</button>`};
+  $('week').innerHTML=ar(-7,'‹','지난주')+[0,1,2,3,4,5,6].map(i=>b(addDays(mon,i))).join('')+ar(7,'›','다음 주');
+}
+function foldLabel(){$('fold').hidden=!$('out').querySelector('.grp');$('fold').textContent=$('out').querySelector('.grp[open]')?'모두 접기':'모두 펼치기'}
+function regions(all,pool){
+  const ds=ymd(st.date),cnt=r=>st.mode==='all'||runs(r,ds),n=f=>pool.filter(r=>cnt(r)&&f(reg(other(r)))).length;
+  const ct=CONT.filter(c=>all.some(r=>c[1].includes(reg(other(r)))));
+  const b=(v,l,k,cls)=>`<button class="${cls||''}" data-g="${esc(v)}" aria-pressed="${st.region===v}"><b>${esc(l)}</b><span>${k}편</span></button>`;
+  const cb=(v,l,k)=>`<button data-g="${esc(v)}" aria-pressed="${st.region===v||(v!==''&&!st.region.startsWith('c:')&&st.region!==''&&'c:'+contOf(st.region)===v)}">${esc(l)}<span>${k}</span></button>`;
+  $('conts').innerHTML=cb('','전체',n(()=>true))+ct.map(c=>cb('c:'+c[0],c[0],n(g=>c[1].includes(g)))).join('');
+  $('regs').innerHTML=b('','전체',n(()=>true))+ct.map(c=>b('c:'+c[0],c[0],n(g=>c[1].includes(g)))+(c[1].length>1?c[1].filter(g=>all.some(r=>reg(other(r))===g)).map(g=>b(g,g,n(x=>x===g),'s')).join(''):'')).join('');
+}
+function detail(){
+  const L=st.fn?D.recs.filter(r=>r.fn===st.fn[0]&&r.o===st.fn[1]&&r.d===st.fn[2]):[];
+  if(!L.length){$('detail').innerHTML='<h2>항공편을 고르세요</h2><p>시간표에서 항공편을 누르면 기간별 운항 시각과 요일을 보여줘요.</p>';return}
+  const r=L[0];
+  $('detail').innerHTML=`<p><span class="bar" style="background:${COL[r.al]||'var(--oal)'}"></span>${esc(aln(r.al))}${r.term?' · 인천 '+esc(r.term):''}</p><h2>${esc(r.fn)} · ${esc(apn(r.o))} → ${esc(apn(r.d))}</h2>${r.ck?'<p>다른 항공사 편에 붙은 공동운항 편명일 수 있어요. 예약 전 운항사를 확인하세요.</p>':''}<div class="sched">`+
+   [...L].sort((a,b)=>a.s.localeCompare(b.s)).map(x=>`<div><b>${x.dt?x.dt+' 출발':''}${x.dt&&x.at?' → ':''}${x.at?x.at+' 도착':''}</b>${days(x.dy)}<span class="per">${fmt(x.s)} ~ ${fmt(x.e)}</span></div>`).join('')+'</div>';
+}
+/* 잔여석 확인: 항공사 조회 화면을 이용자 브라우저에서 연다. 이 페이지는 항공사에 아무것도 보내지 않는다. */
+const SEAT={
+  KE:{name:'대한항공',url:(o,d,dt,n)=>`https://www.koreanair.com/booking/search?bookingType=R&tripType=OW&departure=${o}&arrival=${d}&departureDate=${dt}&adults=${n}&cabinClass=Y`,fill:true},
+  LJ:{name:'진에어',url:()=>'https://www.jinair.com/booking/index',fill:false}
+};
+const todayS=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const SEATICO='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2.5v6.5a1.5 1.5 0 0 0 1.5 1.5H11"/><path d="M4 8h6.5l1.5 5.5"/><path d="M6.5 10.5 5.5 14"/></svg>';
+function seatPanel(r){
+  const a=SEAT[r.al];
+  return `<div class="seatp" id="sp" role="region" aria-label="${esc(r.fn)} 잔여석 확인">
+  <div class="top2"><b>${esc(r.fn)} 잔여석 확인 · ${a.name} 새 탭에서 열렸어요</b><button type="button" class="lnk sclose">닫기</button></div>
+  <div class="sr"><label>날짜 <input type="date" id="sdate"></label><label>인원 <select id="spax">${[9,8,7,6,5,4,3,2,1].map(n=>`<option value="${n}">${n}명</option>`).join('')}</select></label><a class="sgo" id="sgo" target="_blank" rel="noopener">이 인원으로 다시 열기 ↗</a></div>
+  <p id="sinfo"></p>
+  <div class="sstep"><span>결과</span><button type="button" data-y="1">운임이 나와요</button><button type="button" data-y="0">매진·안 나와요</button><button type="button" class="lnk" data-y="r">처음부터</button><span class="sres" id="sres" aria-live="polite"></span></div>
+  <p>결과를 누르면 다음에 넣을 인원을 알려줘요(최대 5번). 판매 가능한 좌석 기준이라 실제 빈자리와 다를 수 있어요.</p></div>`;
+}
+function seatDay(L){
+  const from=[st.date,todayS(),D.fetched].sort().pop();
+  let d=ymd(from);for(let i=0;i<400&&!L.some(x=>runs(x,d));i++)d=addDays(d,1);
+  if(!L.some(x=>runs(x,d)))d=ymd(from);
+  return {from,v:d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6)};
+}
+const recsOf=k=>{const [fn,o,d]=k.split('|');return D.recs.filter(r=>r.fn===fn&&r.o===o&&r.d===d)};
+function seatUrl(k,n){const L=recsOf(k),r=L[0];return SEAT[r.al].url(r.o,r.d,seatDay(L).v,n)}
+function openSeat(){
+  document.querySelectorAll('#sp').forEach(x=>x.remove());
+  document.querySelectorAll('.sbtn.on').forEach(x=>x.classList.remove('on'));
+  if(!st.seat)return;
+  const row=[...document.querySelectorAll('#out .row')].find(x=>x.dataset.f===st.seat);if(!row){st.seat='';return}
+  const [fn,o,d]=st.seat.split('|'),L=D.recs.filter(r=>r.fn===fn&&r.o===o&&r.d===d);
+  row.insertAdjacentHTML('afterend',seatPanel(L[0]));row.querySelector('.sbtn').classList.add('on');seatInit(L,L[0]);
+}
+function seatInit(L,r){
+  const a=SEAT[r.al],sd=$('sdate'),sp=$('spax'),go=$('sgo'),info=$('sinfo'),res=$('sres');
+  const sdy=seatDay(L);sd.min=sdy.from;sd.max='2027-03-27';sd.value=sdy.v;
+  let lo=0,hi=10;
+  const upd=()=>{
+    const v=sd.value,n=sp.value,on=v&&L.some(x=>runs(x,ymd(v)));
+    go.href=a.url(r.o,r.d,v,n);
+    info.innerHTML=(on?'':'<span class="w">이 날짜에는 운항하지 않아요. </span>')+
+      (a.fill?`${esc(apn(r.o))} → ${esc(apn(r.d))}, 편도, 성인 ${n}명이 채워져 있어요. 항공편 검색을 누르고 ${esc(r.fn)} 편을 보세요.`
+             :`진에어는 미리 채워 열 수 없어요. 편도 ${r.o} → ${r.d}, ${v.slice(5).replace('-','/')}, 성인 ${n}명을 직접 넣고 ${esc(r.fn)} 편을 보세요.`);
+    if(hi-lo<=1||lo===9)res.textContent=lo===9?'→ 판매 가능 9석 이상':lo===0?'→ 판매 가능 좌석 없음(매진)':`→ 판매 가능 ${lo}석`;
+    else res.textContent=lo||hi<10?`→ ${n}명으로 다시 조회하세요 (${lo?lo+'명 됨':''}${lo&&hi<10?', ':''}${hi<10?hi+'명 안 됨':''})`:'';
+  };
+  sd.onchange=()=>{lo=0;hi=10;sp.value=9;upd()};sp.onchange=upd;
+  document.querySelector('#sp .sstep').onclick=e=>{const b=e.target.closest('button');if(!b)return;const n=+sp.value;
+    if(b.dataset.y==='r'){lo=0;hi=10;sp.value=9;upd();return}
+    if(b.dataset.y==='1')lo=Math.max(lo,n);else hi=Math.min(hi,n);
+    if(lo>=hi)hi=lo+1;
+    if(hi-lo>1&&lo<9)sp.value=Math.floor((lo+hi)/2);upd()};
+  upd();
+}
+function days(dy){return '<div class="days">'+[...DN].map((c,i)=>`<span class="${dy[i]==='1'?'on':''}">${c}</span>`).join('')+'</div>'}
+function rowHTML(r){
+  const t=r.dt||r.at, lab=r.dt?'출발':'도착';
+  const dom=kor(r.o)&&kor(r.d),c=other(r);
+  const tm=dom&&r.dt&&r.at?`<span class="tm">${r.dt} → ${r.at}</span>`:'';
+  const tags=(r.al==='OZ'&&r.e<='20261216'?'<span class="tag w">12/16까지</span>':'')+(r.s>ymd(D.fetched)?`<span class="tag">${fmt(r.s)}~</span>`:'');
+  const ck=r.ck?'<span class="tag w">운항사 확인 필요</span>':'';
+  const cur=st.fn&&st.fn[0]===r.fn&&st.fn[1]===r.o&&st.fn[2]===r.d;
+  const k=`${r.fn}|${r.o}|${r.d}`,sb=SEAT[r.al]?`<a class="sbtn" href="${esc(seatUrl(k,9))}" target="_blank" rel="noopener" aria-label="${esc(r.fn)} 잔여석 확인, ${SEAT[r.al].name} 새 탭">${SEATICO}잔여석 확인<span aria-hidden="true">↗</span></a>`:'';
+  return `<div class="row" data-f="${esc(k)}"${cur?' aria-current="true"':''}><button type="button" class="hit" aria-label="${esc(r.fn)} ${esc(apn(r.o))}→${esc(apn(r.d))} 상세 보기"></button><div class="t">${esc(t)}<small>${lab}${r.term?' · '+esc(r.term):''}</small></div>
+  <div class="fn"><span class="bar" style="background:${COL[r.al]||'var(--oal)'}"></span>${esc(r.fn)}<span class="al">${esc(aln(r.al))}</span></div>
+  <div class="rt"><span class="dst">${esc(apn(c))}<em>${c}${c===r.d?'행':'발'}</em></span><span class="org">${esc(apn(r.o))} → ${esc(apn(r.d))}</span> ${tm}${tags}${ck}</div>
+  ${sb}<div class="sc">${days(r.dy)}<div class="per">${fmt(r.s)} ~ ${fmt(r.e)}</div></div></div>`;
+}
+function list(rs){
+  const g={};
+  const gk=r=>!hub()&&kor(r.o)&&kor(r.d)?[r.o,r.d].sort().join('~'):other(r);
+  for(const r of rs){const o=gk(r);(g[o]=g[o]||[]).push(r)}
+  const nm=k=>k.includes('~')?k.split('~').map(apn).sort().join(' ↔ '):apn(k);
+  const rg=k=>reg(k.split('~')[0]);
+  const keys=Object.keys(g).sort((a,b)=>regIx(rg(a))-regIx(rg(b))||nm(a).localeCompare(nm(b)));
+  const tm=r=>r.dt||r.at,def=st.openAll??(keys.length<=5||!!st.q);
+  let h='',pc='',pr='';
+  for(const k of keys){
+    const L=g[k].sort((a,b)=>tm(a).localeCompare(tm(b))||a.o.localeCompare(b.o)||a.fn.localeCompare(b.fn)||a.s.localeCompare(b.s));
+    const R_=rg(k),C=contOf(R_),of=f=>keys.filter(x=>f(rg(x))).reduce((n,x)=>n+g[x].length,0);
+    if(C!==pc){pc=C;pr='';h+=`<h3 class="cont">${esc(C)}<small>${keys.filter(x=>contOf(rg(x))===C).length}${C==='국내'?'개 노선':'개 도시'} · ${of(x=>contOf(x)===C)}편</small></h3>`}
+    if(C==='아시아'&&R_!==pr){pr=R_;h+=`<h4 class="sub">${esc(R_)}<small>${of(x=>x===R_)}편</small></h4>`}
+    const als=[...new Set(L.map(r=>r.al))],open=st.open[k]??def;
+    h+=`<details class="grp" data-k="${esc(k)}"${open?' open':''}><summary><span class="city">${esc(nm(k))}<span class="cd">${esc(k.replace('~','·'))}</span></span><span class="gn">${L.length}편</span><span class="gt">${tm(L[0])}${tm(L[0])!==tm(L[L.length-1])?' – '+tm(L[L.length-1]):''}</span><span class="ga">${als.slice(0,3).map(a=>`<span><i style="background:${COL[a]||'var(--oal)'}"></i>${esc(aln(a))}</span>`).join('')}${als.length>3?`<span>외 ${als.length-3}</span>`:''}</span></summary>${L.map(rowHTML).join('')}</details>`;
+  }
+  return h;
+}
+function routes(rs){
+  const ds=ymd(st.date);const wk=weekly(rs,ds);const m={};
+  for(const r of rs){const k=r.o+'>'+r.d+'>'+r.al;const x=m[k]=m[k]||{o:r.o,d:r.d,al:r.al,fns:new Set(),s:r.s,e:r.e};x.fns.add(r.fn);if(r.s<x.s)x.s=r.s;if(r.e>x.e)x.e=r.e}
+  const L=Object.entries(m).sort((a,b)=>regIx(reg(other(a[1])))-regIx(reg(other(b[1])))||apn(other(a[1])).localeCompare(apn(other(b[1])))||a[1].al.localeCompare(b[1].al)||(kor(a[1].o)?-1:1));
+  return `<div class="tbl"><table class="rts"><thead><tr><th>노선</th><th>항공사</th><th>지역</th><th>${fmt(ds)}부터 7일간</th><th>편명</th><th>운항 기간</th></tr></thead><tbody>`+
+   L.filter(([k])=>st.mode!=='day'||wk[k]).map(([k,x])=>`<tr><td><span class="org">${esc(apn(x.o))} →</span> <b>${esc(apn(x.d))}</b></td><td><span class="bar" style="background:${COL[x.al]||'var(--oal)'}"></span>${esc(aln(x.al))}</td><td>${esc(reg(other(x)))}</td><td class="n">주 ${wk[k]||0}회</td><td>${esc([...x.fns].sort().join(', '))}</td><td class="per">${fmt(x.s)} ~ ${fmt(x.e)}</td></tr>`).join('')+'</tbody></table></div>';
+}
+function render(){
+  if(!D)return;
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===st.v));
+  const all=base(),ds=ymd(st.date);
+  bar();week(filt(all,true));$('stitle').textContent=`${fmt(ds)}(${DN[wd(ds)]}) ${document.querySelector('.tab[data-v="'+st.v+'"]').textContent}${st.ap&&hub()?' · '+apn(hub()).replace(/\(.*/,'')+' '+hub():''} · ${KN[st.kind]}`;$('snote').textContent=$('snote').title=VIEWS[st.v].note;
+  controls(all);kpi(all);regions(all,filt(all,true,true));detail();
+  const rs=filt(all,st.w==='route');
+  $('out').innerHTML=rs.length?(st.w==='route'?routes(rs):list(rs)):`<p class="empty">${[...$('als').querySelectorAll('[data-a]')].every(b=>b.getAttribute('aria-pressed')==='false')?'선택한 항공사가 없어요. 항공사를 하나 이상 고르세요.':'조건에 맞는 항공편이 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.'}</p>`;
+  const cr=filt(all,false);$('cnt').innerHTML=`<b>${cr.length}편</b> · ${new Set(cr.map(other)).size}개 도시${st.mode==='all'?' · 기간 전체(편명·기간별 집계)':''}`;foldLabel();if(st.seat)openSeat();
+}
+load();
+}
+</script>
+</body>
+</html>
