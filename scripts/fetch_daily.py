@@ -1,4 +1,4 @@
-"""공항별 날짜별 운항 현황(오늘~6일 뒤) 수집 → data/raw/daily.json
+"""공항별 날짜별 운항 현황(인천은 오늘~6일 뒤, 나머지 공항은 7일 뒤까지) 수집 → data/raw/daily.json
 
 정기 스케줄 목록에는 증편·편명 변경이 빠지고, 어떤 편은 공동운항 편명만 올라온다. 이 현황은 실제로 뜨는 편과
 운항사(Master)/공동운항(Slave) 구분을 담고 있어 build.py와 daily.py가 정기 스케줄을 바로잡는 데 쓴다.
@@ -69,7 +69,7 @@ def main():
     days = [today + timedelta(n) for n in range(DAYS)]
     with ThreadPoolExecutor(4) as ex:
         jobs = [ex.submit(icn, d, s) for d in days for s in ('dt', 'at')]
-        jobs += [ex.submit(kac, d, a, s) for d in days for a in KAC_AIRPORTS for s in ('dt', 'at')]
+        jobs += [ex.submit(kac, d, a, s) for d in days + [today + timedelta(DAYS)] for a in KAC_AIRPORTS for s in ('dt', 'at')]
         res = [j.result() for j in jobs]
     ops, seen, slaves = [], [], {}
     for ap, ds, side, o, s in res:
