@@ -85,11 +85,23 @@ def operated(fn):
     n = int(n)
     if al == 'KE':
         return not 5000 <= n <= 7999
-    if al == 'LJ':
-        return n < 5000
     if al == 'OZ':
         return n < 6000 and n not in (7251, 7473)
     return True
+
+
+def restore_masters(rows, slaves):
+    """인천 정기 스케줄에 공동운항 편명만 있고 운항사 편명이 없는 편(KE005 대신 DL7831 등)을 운항사 편명으로 바꾼다."""
+    have, by = {(r['fn'], r['o'], r['d']) for r in rows}, {}
+    for r in rows:
+        k = (r['fn'], r['o'], r['d'])
+        m = slaves.get('|'.join(k))
+        if m and m[:2] in PARTNERS + MAIN and (m, r['o'], r['d']) not in have:
+            by.setdefault((m, r['o'], r['d']), {}).setdefault(k, []).append(r)
+    for (m, _, _), cands in by.items():
+        for r in max(cands.values(), key=len):  # 공동운항이 여럿이면 하나만 옮긴다. 나머지는 아래 판정에서 빠진다
+            r['fn'], r['al'] = m, m[:2]
+    return sorted(by)
 
 
 def hm(s):
@@ -139,7 +151,14 @@ def main():
     for r in rows:
         if ap.get(r['o'], ['', ''])[1] == '국내' and ap.get(r['d'], ['', ''])[1] == '국내':
             r['t'] = 'D'
+    daily = json.loads((RAW / 'daily.json').read_text())
+    restored = restore_masters(rows, daily['slaves'])
+    if restored:
+        print('운항사 편명으로 되돌림', restored)
     verdict = judge_partners(rows, ap)
+    # 날짜별 현황에 운항사/공동운항 구분이 있는 편은 추정 대신 그대로 따른다
+    verdict.update({tuple(k.split('|')): 'cs' for k in daily['slaves']})
+    verdict.update({(x[1], x[2], x[3]): 'op' for x in daily['ops']})
     # 코드셰어 제외 규칙은 공항공사 국내선 목록에는 적용하지 않는다(국내선 LJ 6xxx·7xxx, OZ 8xxx는 자사 운항 편명).
     # 인천 연결 내항기(KE14xx 등)에 붙는 OZ 97xx 같은 코드셰어는 인천·국제선 자료에서 걸러진다
     rows = [r for r in rows if (r['al'] in PARTNERS or r['al'] in MAIN) and r['fn'][:2] == r['al']

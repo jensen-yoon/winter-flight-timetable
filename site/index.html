@@ -188,7 +188,7 @@ nav{display:grid;grid-template-columns:1fr 1fr}nav button{border-bottom:1px soli
       <div class="f" role="group" aria-label="보기">보기<div class="seg" id="view"><button data-w="list">시간표</button><button data-w="route">노선 요약</button></div></div>
     </div>
     <div class="chips" id="als" role="group" aria-label="항공사"></div>
-    <div class="crow"><div class="conts" id="conts" role="group" aria-label="대륙"></div><input type="search" id="q" placeholder="도시·편명·공항코드 검색" aria-label="도시·편명·공항코드 검색"></div>
+    <div class="crow"><div class="conts" id="conts" role="group" aria-label="대륙"></div><input type="search" id="q" placeholder="예: 부산 나고야, PUS-NGO, LJ731" aria-label="도시·편명·공항코드 검색"></div>
   </div>
   <div id="out"><p class="empty">시간표를 불러오는 중…</p></div>
 </section>
@@ -198,6 +198,7 @@ nav{display:grid;grid-template-columns:1fr 1fr}nav button{border-bottom:1px soli
   <section id="regbox"><h3>지역별 취항지</h3><div class="regs" id="regs"></div></section>
   <details><summary>데이터 안내</summary><ul>
     <li>출처: 한국공항공사 운항스케줄, 인천국제공항공사 여객 정기운항편(<span id="fetched"></span> 수집). 이후 바뀐 스케줄은 반영되지 않아요.</li>
+    <li>오늘부터 일주일은 공항의 날짜별 운항 현황과 매일 대조해 증편·시각 변경·편명 변경을 반영해요. 그 뒤 날짜는 정기 스케줄 기준이라, 아직 올라오지 않은 증편은 없을 수 있어요.</li>
     <li>국제선은 한국 쪽 시각만 있어요. 국내선은 출발·도착 시각이 모두 있어요.</li>
     <li>실제 운항사 편명만 남기고 공동운항 편명은 뺐어요. 협정 항공사의 인천 편은 같은 시각의 다른 편과 본국 노선인지를 비교해 걸렀고, 확실하지 않으면 "운항사 확인 필요"로 표시해요.</li>
     <li>협정 항공사 69곳 가운데 이 자료에 한국 편이 없는 곳: <span id="none"></span></li>
@@ -291,6 +292,9 @@ const APS=['ICN','GMP','PUS','CJU'];
 const atAp=(r,a)=>a==='etc'?!APS.includes(r.o)&&!APS.includes(r.d):r.o===a||r.d===a;
 const hub=()=>st.v==='pus'?'PUS':st.ap!=='etc'?st.ap:'';
 const other=r=>hub()?(r.o===hub()?r.d:r.o):(kor(r.o)&&!kor(r.d)?r.d:!kor(r.o)?r.o:r.d);
+// 검색: 띄어쓰기·하이픈·화살표로 나눈 말이 모두 들어 있으면 찾는다(pus-ngo, 부산 나고야, 진에어 나고야)
+const hay=r=>(r.fn+' '+was(r)+' '+r.o+' '+r.d+' '+apn(r.o)+' '+apn(r.d)+' '+aln(r.al)).toLowerCase();
+const hit=(r,q)=>{const h=hay(r);return q.split(/[\s\-–—~→>/,·]+/).filter(Boolean).every(w=>h.includes(w))};
 function filt(rs,nod,noreg){
   const ds=ymd(st.date);
   return rs.filter(r=>{
@@ -300,8 +304,15 @@ function filt(rs,nod,noreg){
     if(st.dir==='out'&&(h?r.o!==h:!kor(r.o)))return false;
     if(st.dir==='in'&&(h?r.d!==h:!kor(r.d)))return false;
     if(st.region&&!noreg){const g=reg(other(r));if(st.region.startsWith('c:')?contOf(g)!==st.region.slice(2):g!==st.region)return false}
-    if(st.q){const h=(r.fn+' '+was(r)+' '+r.o+' '+r.d+' '+apn(r.o)+' '+apn(r.d)+' '+aln(r.al)).toLowerCase();if(!h.includes(st.q))return false}
+    if(st.q&&!hit(r,st.q))return false;
     return true});
+}
+// 지금 탭·필터에는 없지만 자료에는 있는 편을 알려 준다("없다"고 잘못 말하지 않게)
+function elsewhere(){
+  if(!st.q)return '';
+  const all=D.recs.filter(r=>hit(r,st.q)),on=all.filter(r=>runs(r,ymd(st.date))),nm=x=>[...new Set(x.map(r=>r.fn+' '+r.o+'→'+r.d))].slice(0,4).map(esc).join(', ');
+  if(on.length)return `지금 탭이나 필터에는 없지만 이 날짜에 다른 곳에 있어요: ${nm(on)}. 탭이나 필터를 바꿔 보세요.`;
+  return all.length?`이 날짜에는 없지만 다른 날짜에는 있어요: ${nm(all)}. 날짜를 바꿔 보세요.`:'';
 }
 function controls(all){
   const V=VIEWS[st.v];
@@ -357,7 +368,7 @@ function detail(){
   const L=st.fn?D.recs.filter(r=>r.fn===st.fn[0]&&r.o===st.fn[1]&&r.d===st.fn[2]):[];
   if(!L.length){$('detail').innerHTML='<h2>항공편을 고르세요</h2><p>시간표에서 항공편을 누르면 기간별 운항 시각과 요일을 보여줘요.</p>';return}
   const r=L[0];
-  $('detail').innerHTML=`<p><span class="bar" style="background:${COL[r.al]||'var(--oal)'}"></span>${esc(aln(r.al))}${r.term?' · 인천 '+esc(r.term):''}</p><h2>${esc(r.fn)} · ${esc(apn(r.o))} → ${esc(apn(r.d))}</h2>${r.ck?'<p>다른 항공사 편에 붙은 공동운항 편명일 수 있어요. 예약 전 운항사를 확인하세요.</p>':''}${was(r)?`<p>12/17 통합 전 아시아나 ${esc(was(r))} 편이에요. 노선과 출발·도착 시각이 같은 편으로 찾았어요.</p>`:''}<div class="sched">`+
+  $('detail').innerHTML=`<p><span class="bar" style="background:${COL[r.al]||'var(--oal)'}"></span>${esc(aln(r.al))}${r.term?' · 인천 '+esc(r.term):''}</p><h2>${esc(r.fn)} · ${esc(apn(r.o))} → ${esc(apn(r.d))}</h2>${r.ck==='2'?'<p>이 날짜 편은 정기 스케줄에는 없고 공항의 날짜별 운항 현황에서 확인했어요. 현황은 일주일치만 나와서 그 뒤 날짜는 항공사에서 확인하세요.</p>':r.ck?'<p>다른 항공사 편에 붙은 공동운항 편명일 수 있어요. 예약 전 운항사를 확인하세요.</p>':''}${was(r)?`<p>12/17 통합 전 아시아나 ${esc(was(r))} 편이에요. 노선과 출발·도착 시각이 같은 편으로 찾았어요.</p>`:''}<div class="sched">`+
    [...L].sort((a,b)=>a.s.localeCompare(b.s)).map(x=>`<div><b>${x.dt?x.dt+' 출발':''}${x.dt&&x.at?' → ':''}${x.at?x.at+' 도착':''}</b>${days(x.dy)}<span class="per">${fmt(x.s)} ~ ${fmt(x.e)}</span></div>`).join('')+'</div>';
 }
 /* 잔여석 확인: 항공사 조회 화면을 이용자 브라우저에서 연다. 이 페이지는 항공사에 아무것도 보내지 않는다. */
@@ -419,7 +430,7 @@ function rowHTML(r){
   const dom=kor(r.o)&&kor(r.d),c=other(r);
   const tm=dom&&r.dt&&r.at?`<span class="tm">${r.dt} → ${r.at}</span>`:'';
   const tags=(r.al==='OZ'&&r.e<='20261216'?'<span class="tag w">12/16까지</span>':'')+(r.s>ymd(D.fetched)?`<span class="tag">${fmt(r.s)}~</span>`:'');
-  const ck=(r.ck?'<span class="tag w">운항사 확인 필요</span>':'')+(was(r)?`<span class="tag oz" title="12/17 통합 전 아시아나 편명">구 ${esc(was(r))}</span>`:'');
+  const ck=(r.ck==='2'?'<span class="tag">날짜별 현황에서 확인</span>':r.ck?'<span class="tag w">운항사 확인 필요</span>':'')+(was(r)?`<span class="tag oz" title="12/17 통합 전 아시아나 편명">구 ${esc(was(r))}</span>`:'');
   const cur=st.fn&&st.fn[0]===r.fn&&st.fn[1]===r.o&&st.fn[2]===r.d;
   const k=`${r.fn}|${r.o}|${r.d}`,sb=SEAT[r.al]?`<a class="sbtn" href="${esc(seatUrl(k,9))}" target="_blank" rel="noopener" aria-label="${esc(r.fn)} 잔여석 확인, ${SEAT[r.al].name} 새 탭">${SEATICO}잔여석 확인<span aria-hidden="true">↗</span></a>`:'';
   return `<div class="row" data-f="${esc(k)}"${cur?' aria-current="true"':''}><button type="button" class="hit" aria-label="${esc(r.fn)} ${esc(apn(r.o))}→${esc(apn(r.d))} 상세 보기"></button><div class="t">${esc(t)}<small>${lab}${r.term?' · '+esc(r.term):''}</small></div>
@@ -460,7 +471,7 @@ function render(){
   bar();week(filt(all,true));$('stitle').textContent=`${fmt(ds)}(${DN[wd(ds)]}) ${document.querySelector('.tab[data-v="'+st.v+'"]').textContent}${st.ap&&hub()?' · '+apn(hub()).replace(/\(.*/,'')+' '+hub():''} · ${KN[st.kind]}`;$('snote').textContent=$('snote').title=VIEWS[st.v].note;
   controls(all);kpi(all);regions(all,filt(all,true,true));detail();
   const rs=filt(all,st.w==='route');
-  $('out').innerHTML=rs.length?(st.w==='route'?routes(rs):list(rs)):`<p class="empty">${[...$('als').querySelectorAll('[data-a]')].every(b=>b.getAttribute('aria-pressed')==='false')?'선택한 항공사가 없어요. 항공사를 하나 이상 고르세요.':'조건에 맞는 항공편이 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.'}</p>`;
+  $('out').innerHTML=rs.length?(st.w==='route'?routes(rs):list(rs)):`<p class="empty">${[...$('als').querySelectorAll('[data-a]')].every(b=>b.getAttribute('aria-pressed')==='false')?'선택한 항공사가 없어요. 항공사를 하나 이상 고르세요.':elsewhere()||'조건에 맞는 항공편이 없어요. 날짜를 바꾸거나 필터를 초기화해 보세요.'}</p>`;
   const cr=filt(all,false);$('cnt').innerHTML=`<b>${cr.length}편</b> · ${new Set(cr.map(other)).size}개 도시${st.mode==='all'?' · 기간 전체(편명·기간별 집계)':''}`;foldLabel();if(st.seat)openSeat();
 }
 load();

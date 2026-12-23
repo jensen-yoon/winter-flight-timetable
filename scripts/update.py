@@ -11,6 +11,8 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+import build, daily
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW, SITE, LOGS, PREV = ROOT / 'data' / 'raw', ROOT / 'site' / 'schedule.json', ROOT / 'logs', ROOT / 'data' / 'prev'
 URL = 'https://winter-flight-timetable.vercel.app'
@@ -138,6 +140,7 @@ def update(args):
             try:
                 run([sys.executable, str(ROOT / 'scripts' / 'fetch_icn.py')], env)
                 run([sys.executable, str(ROOT / 'scripts' / 'fetch_kac.py')], env)
+                run([sys.executable, str(ROOT / 'scripts' / 'fetch_daily.py')], env)
                 break
             except (Stop, subprocess.TimeoutExpired) as e:
                 if attempt == 2:
@@ -148,20 +151,31 @@ def update(args):
         prev = json.loads((PREV / 'schedule.json').read_text()) if (PREV / 'schedule.json').exists() else {'rows': []}
         kept = carry_last_day(new, [old, prev], today)
         if kept:
-            (tmp / 'schedule.json').write_text(json.dumps(new, ensure_ascii=False, separators=(',', ':')))
             log(f'오늘 종료되는 인천 편 {len(kept)}행 유지')
+        now, scope = json.loads((tmp / 'daily.json').read_text()), set(build.PARTNERS) | set(build.MAIN)
+        for k, v in daily.apply(new, now, scope).items():
+            log(f"날짜별 현황 대조: {k} {len(v)}개 {', '.join('-'.join(x) for x in v)}")
+        miss, ghost, total = daily.diff(new, now, scope)
+        log(f'날짜별 현황과 최종 비교: 실제 운항 {total}편 중 누락·시각 다름 {len(miss)}, 뜨지 않는 편 {len(ghost)}')
+        if miss or ghost:
+            raise Stop(f'날짜별 현황과 맞지 않음: {(miss + ghost)[:5]}')
+        (tmp / 'schedule.json').write_text(json.dumps(new, ensure_ascii=False, separators=(',', ':')))
         check_format(new, today)
         bad, counts = check_counts(old, new, today)
         log(f'7일 편수(이전→새) {counts}')
         if bad and '--force' not in args:
             raise Stop('편수가 갑자기 달라져 올리지 않음: ' + ', '.join(bad))
-        warn = [x for x in out.splitlines() if x.startswith('경고')]
+        nameless = sorted({c for r in new['rows'] for c in r[3:5]} - new['ap'].keys())
+        warn = [f'경고: data/airports.json에 없는 공항코드 {nameless}'] if nameless else []
+        for line in out.splitlines():
+            if line.startswith('운항사 편명으로'):
+                log(line)
         if '--no-deploy' in args:
             return f"검증 통과(올리지 않음) {len(old['rows'])}→{len(new['rows'])}행 {' '.join(warn)}"
         PREV.mkdir(parents=True, exist_ok=True)
         RAW.mkdir(parents=True, exist_ok=True)
         shutil.copy2(SITE, PREV / 'schedule.json')
-        for f in ('icn.json', 'kac.json'):
+        for f in ('icn.json', 'kac.json', 'daily.json'):
             shutil.copy2(tmp / f, RAW / f)
         staged = SITE.with_suffix('.new')
         shutil.copy2(tmp / 'schedule.json', staged)
