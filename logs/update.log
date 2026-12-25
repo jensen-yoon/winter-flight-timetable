@@ -137,3 +137,9 @@ Error: Not able to load user because of unexpected error: User not found. (404)
 2026-12-25 07:04:44 7일 편수(이전→새) {'KE': [4058, 4057], 'LJ': [1357, 1357], 'OZ': [0, 0], 'BX': [854, 858], 'RS': [244, 244], 'ICN': [3516, 3517], 'GMP': [1289, 1287], 'PUS': [1341, 1345], 'CJU': [1690, 1690], 'OAL': [1472, 1471]}
 2026-12-25 07:04:44 운항사 편명으로 되돌림 [('KE005', 'ICN', 'LAS'), ('KE006', 'LAS', 'ICN'), ('KE125', 'ICN', 'XMN')]
 2026-12-25 07:04:48 성공 갱신 완료 2615→2626행 
+2026-12-26 07:07:57 중단 fetch_icn.py 실패: ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        context=self._context)
+                        ^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/urllib/request.py", line 1334, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error timed out>

@@ -1,1 +1,1 @@
-{"date": "2026-12-25", "ok": true, "msg": "갱신 완료 2615→2626행 "}
+{"date": "2026-12-26", "ok": false, "msg": "fetch_icn.py 실패: ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                        context=self._context)\n                        ^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/hostedtoolcache/Python/3.13.18/x64/lib/python3.13/urllib/request.py\", line 1334, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error timed out>"}
